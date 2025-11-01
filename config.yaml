@@ -1,0 +1,131 @@
+# Drug Discovery Pipeline Configuration
+
+# General Settings
+seed: 42
+device: "cuda"  # Will fallback to CPU if CUDA unavailable
+
+# Data Settings
+data:
+  binding_affinity:
+    dataset: "kiba"  # Options: kiba, bindingdb
+    data_dir: "./data/binding_affinity"
+    split_ratio: [0.8, 0.1, 0.1]  # train/val/test
+  
+  admet:
+    dataset: "tox21"
+    data_dir: "./data/admet"
+    split_ratio: [0.8, 0.1, 0.1]
+  
+  cache_dir: "./data/cache"
+
+# Molecular Encoder Settings
+molecule_encoder:
+  model_type: "gin"  # Options: gin, mpnn
+  hidden_dim: 256
+  num_layers: 4
+  dropout: 0.2
+  pooling: "mean"  # Options: mean, max, sum, attention
+  
+  # Atom features
+  atom_features:
+    - atomic_num
+    - degree
+    - hybridization
+    - aromaticity
+    - formal_charge
+    - num_hs
+
+# Protein Encoder Settings
+protein_encoder:
+  model_name: "facebook/esm2_t6_8M_UR50D"
+  freeze: true
+  max_length: 1024
+  embedding_dim: 320  # ESM2 t6 output dimension
+
+# Binding Affinity Model Settings
+binding_affinity:
+  hidden_dims: [512, 256, 128]
+  dropout: 0.3
+  activation: "relu"
+  batch_norm: true
+
+# ADMET Model Settings
+admet:
+  hidden_dims: [512, 256]
+  dropout: 0.3
+  
+  # Task configuration
+  tasks:
+    toxicity:
+      type: "classification"
+      num_classes: 12  # Tox21 has 12 toxicity endpoints
+    solubility:
+      type: "regression"
+    permeability:
+      type: "regression"
+
+# Training Settings
+training:
+  binding_affinity:
+    batch_size: 32
+    epochs: 100
+    learning_rate: 0.0001
+    weight_decay: 0.00001
+    scheduler: "reduce_on_plateau"
+    patience: 10
+    min_lr: 0.000001
+  
+  admet:
+    batch_size: 64
+    epochs: 80
+    learning_rate: 0.0005
+    weight_decay: 0.00001
+    scheduler: "reduce_on_plateau"
+    patience: 8
+    min_lr: 0.000001
+
+# Loss Weights
+loss_weights:
+  toxicity: 1.0
+  solubility: 0.5
+  permeability: 0.5
+
+# Evaluation Settings
+evaluation:
+  metrics:
+    binding_affinity: ["rmse", "mae", "pearson", "spearman"]
+    toxicity: ["auroc", "auprc", "accuracy"]
+    regression: ["rmse", "mae", "r2"]
+
+# Combined Scoring
+scoring:
+  alpha: 0.7  # Weight for binding affinity
+  beta: 0.3   # Weight for toxicity penalty
+
+# Checkpointing
+checkpoint:
+  save_dir: "./checkpoints"
+  save_best_only: true
+  monitor: "val_loss"
+  mode: "min"
+
+# Logging
+logging:
+  use_wandb: true
+  project_name: "drug-discovery-pipeline"
+  log_interval: 10
+  save_predictions: true
+
+# Hyperparameter Optimization (Optuna)
+optuna:
+  enabled: false
+  n_trials: 50
+  study_name: "drug_discovery_hpo"
+  
+  # Search space
+  search_space:
+    learning_rate: [0.00001, 0.001]
+    hidden_dim: [128, 256, 512]
+    num_layers: [3, 4, 5, 6]
+    dropout: [0.1, 0.2, 0.3, 0.4]
+
