@@ -53,6 +53,11 @@ checkpoints/
 logs/
 *.log
 wandb/
+training_*.txt
+*_log.txt
+*_debug.txt
+*_final.txt
+comprehensive_test_*.txt
 
 # OS
 .DS_Store

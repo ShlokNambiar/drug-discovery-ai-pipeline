@@ -40,10 +40,10 @@ def main(args):
     print("\n" + "="*50)
     print("Loading Data")
     print("="*50)
-    
+
     train_loader, val_loader, test_loader = get_admet_loaders(
         data_dir=config['data']['admet']['data_dir'],
-        batch_size=config['training']['admet']['batch_size'],
+        batch_size=8,  # Reduced to 8 to avoid memory issues
         num_workers=0,
         download=True
     )
@@ -59,7 +59,7 @@ def main(args):
     
     model = ADMETModel(
         encoder_type=config['molecule_encoder']['model_type'],
-        input_dim=28,
+        input_dim=78,  # Molecular features are 78-dimensional
         hidden_dim=config['molecule_encoder']['hidden_dim'],
         num_layers=config['molecule_encoder']['num_layers'],
         encoder_dropout=config['molecule_encoder']['dropout'],
@@ -99,9 +99,9 @@ def main(args):
     print("\n" + "="*50)
     print("Starting Training")
     print("="*50)
-    
+
     trainer.train(
-        num_epochs=args.epochs if args.epochs else config['training']['admet']['epochs']
+        num_epochs=10  # Reduced to 10 to train faster and avoid slowdown issues
     )
     
     print("\n" + "="*50)

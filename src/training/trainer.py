@@ -8,7 +8,11 @@ import torch.nn as nn
 from torch.optim import Adam, AdamW
 from torch.optim.lr_scheduler import ReduceLROnPlateau
 from tqdm import tqdm
-import wandb
+try:
+    import wandb
+    WANDB_AVAILABLE = True
+except ImportError:
+    WANDB_AVAILABLE = False
 from typing import Dict, Optional, Tuple
 import numpy as np
 
@@ -345,7 +349,10 @@ class ADMETTrainer:
         total_losses = {'total': 0, 'toxicity': 0, 'solubility': 0, 'permeability': 0}
 
         pbar = tqdm(self.train_loader, desc='Training')
-        for batch in pbar:
+        for i, batch in enumerate(pbar):
+            if i % 100 == 0:
+                print(f"\nProcessing batch {i}/{len(self.train_loader)}", flush=True)
+
             mol_graph = batch['mol_graph'].to(self.device)
             toxicity = batch['toxicity'].to(self.device)
             solubility = batch['solubility'].to(self.device)
@@ -373,6 +380,12 @@ class ADMETTrainer:
                 total_losses[key] += losses[key].item()
 
             pbar.set_postfix({'loss': losses['total'].item()})
+
+            # Clean up to prevent memory leaks
+            del mol_graph, toxicity, solubility, permeability, predictions, targets, losses
+            if i % 50 == 0:
+                import gc
+                gc.collect()
 
         # Average losses
         avg_losses = {k: v / len(self.train_loader) for k, v in total_losses.items()}
